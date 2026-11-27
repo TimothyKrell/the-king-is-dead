@@ -19,7 +19,9 @@
   --ok: #7fd16b;
   --radius: 12px;
   --font-ui: "Alegreya Sans", system-ui, sans-serif;
-  --font-pixel: "Pixelify Sans", "Alegreya Sans", system-ui, sans-serif;
+  /* "Jersey 10" is loaded with digits only, so it draws the numbers and Pixelify Sans the letters. */
+  --font-pixel: "Jersey 10", "Pixelify Sans", "Alegreya Sans", system-ui, sans-serif;
+  --font-code: "Silkscreen", var(--font-pixel);
   --font-title: "Jacquard 12", "Pixelify Sans", serif;
   color-scheme: dark;
 }
@@ -38,6 +40,8 @@ body {
   color: #f6efe0;
   font-family: var(--font-ui);
   font-weight: 500;
+  /* Jersey 10 has one weight; a faked bold smears its pixels. */
+  font-synthesis-weight: none;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -420,7 +424,7 @@ button:disabled {
   width: 100%;
   text-transform: uppercase;
   letter-spacing: 0.3em;
-  font-family: var(--font-pixel);
+  font-family: var(--font-code);
   font-weight: 700;
   text-align: center;
 }
@@ -463,6 +467,7 @@ button:disabled {
 }
 
 .room-code {
+  font-family: var(--font-code) !important;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
@@ -552,7 +557,7 @@ button:disabled {
 }
 
 .big-code-text {
-  font-family: var(--font-pixel);
+  font-family: var(--font-code);
   font-weight: 700;
   font-size: 2.6rem;
   letter-spacing: 0.25em;
