@@ -1,0 +1,25 @@
+{
+  "name": "@kid/infra",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "alchemy dev alchemy.run.ts",
+    "deploy": "alchemy deploy alchemy.run.ts",
+    "destroy": "alchemy destroy alchemy.run.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@alchemy.run/frontend-frameworks": "2.0.0-beta.87",
+    "@effect/platform-node": "4.1.6",
+    "@kid/web": "workspace:*",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "catalog:",
+    "vite": "8.4.0",
+    "ws": "^8.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "catalog:"
+  }
+}

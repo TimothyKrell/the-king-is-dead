@@ -1,0 +1,11 @@
+node_modules
+dist
+.turbo
+.alchemy
+.wrangler
+*.log
+.env.local
+
+# Tiny Swords art is licensed for use in the game but may not be
+# redistributed. `pnpm assets` generates it from the downloaded pack.
+apps/web/public/assets/ts

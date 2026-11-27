@@ -1,0 +1,30 @@
+{
+  "name": "king-is-dead",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "assets": "python3 -I scripts/build-assets.py",
+    "dev": "pnpm --filter @kid/web run dev",
+    "deploy": "pnpm --filter @kid/infra run deploy",
+    "destroy": "pnpm --filter @kid/infra run destroy",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "check": "turbo run typecheck test && oxlint && oxfmt --check",
+    "dev:alchemy": "pnpm --filter @kid/infra run dev",
+    "bot": "pnpm --filter @kid/game run bot"
+  },
+  "devDependencies": {
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "turbo": "2.11.13",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.15.0"
+}

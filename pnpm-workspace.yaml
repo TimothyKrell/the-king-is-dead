@@ -1,0 +1,20 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  esbuild: true
+  workerd: true
+
+catalog:
+  effect: 4.1.6
+  "@effect/vitest": 4.1.6
+  vitest: 5.1.2
+  typescript: 7.0.2
+
+minimumReleaseAgeExclude:
+  - "@effect/vitest@4.1.6"
+  - effect@4.1.6
+  - vite@8.4.0
+  - "@effect/platform-node-shared@4.1.6"
+  - "@effect/platform-node@4.1.6"

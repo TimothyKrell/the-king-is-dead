@@ -1,0 +1,31 @@
+{
+  "name": "@kid/web",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#components/*": "./src/components/*.ts",
+    "#domain/*": "./src/domain/*.ts"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json && tsc -p worker/tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@859a30f",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@859a30f",
+    "@kid/game": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.70.2",
+    "@cloudflare/workers-types": "5.20261125.1",
+    "@effect/vitest": "catalog:",
+    "happy-dom": "21.0.4",
+    "typescript": "catalog:",
+    "vite": "8.4.0",
+    "vitest": "catalog:",
+    "wrangler": "4.168.0"
+  }
+}

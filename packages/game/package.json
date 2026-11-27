@@ -1,0 +1,24 @@
+{
+  "name": "@kid/game",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./test/helpers.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "bot": "node scripts/bot.ts"
+  },
+  "dependencies": {
+    "effect": "catalog:",
+    "xstate": "6.0.0-beta.5"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@types/node": "^24.19.4",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
