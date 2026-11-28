@@ -12,6 +12,29 @@ const join = (id: string): RoomEvent => ({ type: "join", id, name: id.toUpperCas
 const lobbyOf = (...ids: Array<string>) => ids.reduce((room, id) => step(room, join(id)), initialRoom())
 
 describe("room lifecycle", () => {
+  it("lets only the host add AI seats in the lobby, within the seat limit", () => {
+    const add: RoomEvent = { type: "addAi", by: "a", id: "bot", name: "Rowan", avatar: 2 }
+    expect(stepRoom(lobbyOf("a", "b"), { ...add, by: "b" })).toBeNull()
+    expect(stepRoom(lobbyOf("a", "b", "c", "d"), add)).toBeNull()
+    const room = step(lobbyOf("a"), add)
+    expect(room.context.seats[1]?.ai).toBe(true)
+    expect(stepRoom(room, add)).toBeNull()
+    expect(stepRoom(room, join("bot"))).toBeNull()
+    const playing = step(room, { type: "start", by: "a", seed: 1, startPlayer: 1 })
+    expect(playing.context.game?.players[1]?.id).toBe("bot")
+    expect(stepRoom(playing, { ...add, id: "bot2" })).toBeNull()
+    expect(step(room, { type: "kick", by: "a", id: "bot" }).context.seats).toHaveLength(1)
+  })
+
+  it("never hands hosting to an AI, even after the last human leaves", () => {
+    const room = step(lobbyOf("a"), { type: "addAi", by: "a", id: "bot", name: "Rowan", avatar: 2 })
+    const withHuman = step(room, join("b"))
+    expect(step(withHuman, { type: "leave", id: "a" }).context.hostId).toBe("b")
+    const onlyAi = step(room, { type: "leave", id: "a" })
+    expect(onlyAi.context.hostId).toBeNull()
+    expect(step(onlyAi, join("c")).context.hostId).toBe("c")
+  })
+
   it("makes the first player to join the host", () => {
     const room = lobbyOf("a", "b")
     expect(room.phase).toBe("Lobby")

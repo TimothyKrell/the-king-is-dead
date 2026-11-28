@@ -87,7 +87,9 @@ export const stateFromView = (view: GameView): GameState => ({
 export const Seat = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
-  avatar: Schema.Number
+  avatar: Schema.Number,
+  /** Absent on rooms saved before AI seats were introduced. */
+  ai: Schema.optional(Schema.Boolean)
 })
 export type Seat = typeof Seat.Type
 
@@ -108,6 +110,7 @@ export type RoomView = typeof RoomView.Type
 export const ClientMessage = Schema.TaggedUnion({
   Join: { name: Schema.String, avatar: Schema.Number, token: Schema.NullOr(Schema.String) },
   Kick: { player: Schema.String },
+  AddAi: {},
   MoveSeat: { player: Schema.String, offset: Schema.Number },
   Start: { startPlayer: Schema.NullOr(Schema.Number) },
   Act: { intent: Intent },

@@ -61,7 +61,7 @@ export const LobbyView = (h: H, model: RoomModel, room: RoomView) => {
                       [
                         seat.id === room.hostId ? "host" : null,
                         seat.id === model.you ? "you" : null,
-                        online ? null : "offline",
+                        seat.ai ? "AI · casual" : online ? null : "offline",
                         count === 4 ? (index % 2 === 0 ? "Team Crown" : "Team Sword") : null
                       ]
                         .filter((part) => part !== null)
@@ -92,6 +92,13 @@ export const LobbyView = (h: H, model: RoomModel, room: RoomView) => {
               )
           })
         ),
+        isHost &&
+          count < MAX_PLAYERS &&
+          h.button
+            .class("btn btn-blue")
+            .attrs({ type: "button" })
+            .on("click", RoomMessage.ClickedAddAi())
+            .children("Add AI"),
         count === 4 &&
           h.p
             .class("lobby-note")

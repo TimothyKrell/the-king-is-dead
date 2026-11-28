@@ -152,7 +152,13 @@ export const TurnBanner = (h: H, room: RoomView, game: GameView, you: string | n
             .class("turn-text")
             .children(
               h.strong.children(mine ? "Your turn" : `${current.name}'s turn`),
-              h.span.children(mine ? "Play a card or pass." : "Waiting for their move…")
+              h.span.children(
+                mine
+                  ? "Play a card or pass."
+                  : room.seats.some((seat) => seat.id === current.id && seat.ai)
+                    ? "AI is thinking…"
+                    : "Waiting for their move…"
+              )
             )
         ),
       h.div.class("passes", last && "passes-last").children(
@@ -200,6 +206,8 @@ export const Players = (h: H, room: RoomView, game: GameView, you: string | null
                       .class("player-meta")
                       .children(
                         game.teams && h.span.class("team-tag").children(teamName(index)),
+                        room.seats.some((seat) => seat.id === player.id && seat.ai) &&
+                          h.span.class("team-tag").children("AI"),
                         !online && h.span.class("offline").children("offline"),
                         passed.includes(player.id) && h.span.class("passed").children("passed"),
                         current && h.span.class("acting").children("acting")

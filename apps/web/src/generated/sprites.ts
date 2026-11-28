@@ -534,6 +534,31 @@ export const SPRITES = {
     "w": 26,
     "h": 28
   },
+  "terrain/ground-1": {
+    "src": "/assets/ts/terrain/ground-1.png",
+    "w": 256,
+    "h": 256
+  },
+  "terrain/ground-2": {
+    "src": "/assets/ts/terrain/ground-2.png",
+    "w": 256,
+    "h": 256
+  },
+  "terrain/ground-3": {
+    "src": "/assets/ts/terrain/ground-3.png",
+    "w": 256,
+    "h": 256
+  },
+  "terrain/ground-4": {
+    "src": "/assets/ts/terrain/ground-4.png",
+    "w": 256,
+    "h": 256
+  },
+  "terrain/ground-5": {
+    "src": "/assets/ts/terrain/ground-5.png",
+    "w": 256,
+    "h": 256
+  },
   "terrain/island-1": {
     "src": "/assets/ts/terrain/island-1.png",
     "w": 192,

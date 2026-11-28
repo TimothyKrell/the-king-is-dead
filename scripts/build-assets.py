@@ -162,6 +162,9 @@ def build(pack):
     terrain = "Terrain/"
     for n in range(1, 6):
         tiles = pack.image(terrain + f"Tileset/Tilemap_color{n}.png")
+        # The guide's sixteen 64px flat-ground tiles, including narrow strips.
+        # Keep the native grid intact for the board's neighbour-based tile picker.
+        save(f"terrain/ground-{n}", tiles.crop((0, 0, 256, 256)))
         # An elevated plateau: grass on top, cliffs below.
         island = pack_cells(tiles, [(320, 384), (384, 448), (448, 512)], [(0, 64), (64, 128), (128, 192), (320, 384)])
         save(f"terrain/island-{n}", island, slice=[64, 64, 128, 64])

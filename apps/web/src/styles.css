@@ -1177,7 +1177,7 @@ button:disabled {
 .map {
   position: relative;
   container-type: inline-size;
-  aspect-ratio: 100 / 142;
+  aspect-ratio: 100 / 148;
   overflow: hidden;
   user-select: none;
 }
@@ -1185,22 +1185,11 @@ button:disabled {
 .water {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(1.2cqw 0.5cqw at 20% 30%, rgb(255 255 255 / 0.35), transparent),
-    radial-gradient(1cqw 0.4cqw at 70% 60%, rgb(255 255 255 / 0.3), transparent),
-    radial-gradient(1.4cqw 0.5cqw at 40% 85%, rgb(255 255 255 / 0.28), transparent),
-    radial-gradient(1cqw 0.4cqw at 88% 15%, rgb(255 255 255 / 0.3), transparent), var(--water);
-  background-size: 34cqw 30cqw;
-  animation: water-drift 14s linear infinite;
+  background: var(--water);
 }
 
-@keyframes water-drift {
-  to {
-    background-position: 34cqw 30cqw;
-  }
-}
-
-.bridges {
+.terrain-map,
+.territory-overlay {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1208,23 +1197,63 @@ button:disabled {
   pointer-events: none;
 }
 
-.bridge-shadow {
-  stroke: rgb(26 60 66 / 0.45);
-  stroke-width: 3.6;
-  stroke-linecap: round;
-  transform: translate(0.4px, 0.8px);
+.coast-foam {
+  position: absolute;
+  transform: translate(-50%, -50%);
 }
 
-.bridge-deck {
-  stroke: #8c5a2b;
-  stroke-width: 2.8;
-  stroke-linecap: butt;
+.ground-tile {
+  position: absolute;
+  background-size: 400% 400%;
+  image-rendering: pixelated;
 }
 
-.bridge-planks {
-  stroke: #c08a52;
-  stroke-width: 2.2;
-  stroke-dasharray: 0.9 0.45;
+.territory {
+  pointer-events: auto;
+}
+
+.territory-fill {
+  fill: transparent;
+}
+
+.territory-inland,
+.territory-border {
+  fill: none;
+  stroke: #344b39;
+  stroke-width: 0.35;
+  pointer-events: none;
+}
+
+.territory-border {
+  stroke: transparent;
+}
+
+.territory.contested .territory-border {
+  stroke: #fff0b4;
+  stroke-width: 0.85;
+}
+
+.territory.changed .territory-border {
+  stroke: #d9ffcc;
+  stroke-width: 1;
+}
+
+.territory.eligible {
+  cursor: pointer;
+}
+
+.territory.eligible .territory-border {
+  stroke: #e6ffff;
+  stroke-width: 1;
+  stroke-dasharray: 1.5 0.8;
+}
+
+.territory.eligible:hover .territory-fill {
+  fill: rgb(255 255 255 / 0.16);
+}
+
+.territory.unstable .territory-fill {
+  fill: rgb(43 32 26 / 0.3);
 }
 
 .clouds {
@@ -1239,7 +1268,7 @@ button:disabled {
   left: -40cqw;
   background-size: contain;
   background-repeat: no-repeat;
-  opacity: 0.5;
+  opacity: 0.3;
   animation-name: drift;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
@@ -1251,7 +1280,7 @@ button:disabled {
   }
 }
 
-/* islands */
+/* Region pieces sit above the continuous terrain. */
 
 .island {
   position: absolute;
@@ -1260,43 +1289,14 @@ button:disabled {
     transform 0.25s ease;
 }
 
-.island-ground {
-  position: absolute;
-  inset: 0;
-  filter: drop-shadow(0 1.2cqw 0 rgb(20 60 66 / 0.35));
-  transition: filter 0.3s ease;
-}
-
-.island.unstable .island-ground {
-  filter: grayscale(0.7) sepia(0.45) brightness(0.72) drop-shadow(0 1.2cqw 0 rgb(20 60 66 / 0.35));
-}
-
-.island.controlled .island-ground {
-  filter: saturate(1.15) drop-shadow(0 1.2cqw 0 rgb(20 60 66 / 0.35));
-}
-
-.island.contested .island-ground {
-  animation: contested-glow 1.6s ease-in-out infinite;
-}
-
-@keyframes contested-glow {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 0.4cqw #ffd76a) drop-shadow(0 1.2cqw 0 rgb(20 60 66 / 0.35));
-  }
-  50% {
-    filter: drop-shadow(0 0 2.2cqw #ffd76a) drop-shadow(0 1.2cqw 0 rgb(20 60 66 / 0.35));
-  }
-}
-
 .island.eligible {
   cursor: pointer;
   z-index: 4;
-  animation: eligible-bob 0.9s ease-in-out infinite;
 }
 
-.island.eligible .island-ground {
-  filter: drop-shadow(0 0 1.2cqw #7fe3ff) drop-shadow(0 0 0.4cqw white);
+.island.eligible .region-name,
+.island.eligible:focus-visible {
+  filter: drop-shadow(0 0 0.6cqw #bff5f5);
 }
 
 @keyframes eligible-bob {
@@ -1307,10 +1307,6 @@ button:disabled {
 
 .island.dim {
   filter: saturate(0.45) brightness(0.72);
-}
-
-.island.changed .island-ground {
-  filter: drop-shadow(0 0 1cqw #b7f7a0) drop-shadow(0 1.2cqw 0 rgb(20 60 66 / 0.35));
 }
 
 .island.pulse::after {
@@ -1343,7 +1339,7 @@ button:disabled {
 
 .island-head {
   position: absolute;
-  top: -2.4cqw;
+  top: -0.5cqw;
   left: 0;
   right: 0;
   display: flex;
@@ -1355,8 +1351,8 @@ button:disabled {
 }
 
 .order {
-  width: 6cqw;
-  height: 6cqw;
+  width: 4.5cqw;
+  height: 4.5cqw;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -1365,7 +1361,7 @@ button:disabled {
   color: var(--ink);
   font-family: var(--font-pixel);
   font-weight: 700;
-  font-size: 3.4cqw;
+  font-size: 2.7cqw;
   box-shadow: 0 0.6cqw 0 rgb(0 0 0 / 0.3);
 }
 
@@ -1391,12 +1387,12 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 22cqw;
+  min-width: 18cqw;
   padding-bottom: 0.9cqw;
   color: white;
   font-family: var(--font-pixel);
   font-weight: 700;
-  font-size: 3.1cqw;
+  font-size: 2.5cqw;
   text-shadow: 0 0.35cqw 0 rgb(0 0 0 / 0.4);
   white-space: nowrap;
 }
@@ -1438,22 +1434,22 @@ button:disabled {
 }
 
 .cluster-unit {
-  height: 10cqw;
-  margin-right: -3cqw;
+  height: 6.8cqw;
+  margin-right: -2.4cqw;
   filter: drop-shadow(0 0.4cqw 0 rgb(0 0 0 / 0.25));
 }
 
 .cluster-count {
   position: relative;
   z-index: 1;
-  min-width: 4cqw;
+  min-width: 3.5cqw;
   padding: 0.2cqw 0.6cqw;
   border-radius: 1.4cqw;
   background: var(--c);
   color: white;
   font-family: var(--font-pixel);
   font-weight: 700;
-  font-size: 3.4cqw;
+  font-size: 3cqw;
   line-height: 1.15;
   text-align: center;
   box-shadow:
@@ -1627,10 +1623,6 @@ button:disabled {
   position: absolute;
 }
 
-.france-ground {
-  filter: hue-rotate(200deg) saturate(0.6) brightness(0.85) drop-shadow(0 1cqw 0 rgb(20 60 66 / 0.35));
-}
-
 .france-label {
   position: absolute;
   top: -2.6cqw;
@@ -1685,7 +1677,7 @@ button:disabled {
   text-shadow: 0 0.3cqw 0 rgb(0 0 0 / 0.5);
 }
 
-.france-danger .france-ground {
+.france-danger .france-label {
   animation: danger 0.8s ease-in-out infinite;
 }
 

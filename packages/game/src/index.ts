@@ -1,4 +1,5 @@
 export * from "./Board.ts"
+export * from "./Ai.ts"
 export * from "./Engine.ts"
 export * from "./Protocol.ts"
 export * from "./Room.ts"

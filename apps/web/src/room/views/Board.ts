@@ -9,8 +9,9 @@ import {
   type RegionId
 } from "@kid/game"
 import { pendingPlacements, type Draft, type Step } from "../../domain/Draft.ts"
-import { BRIDGES, CLOUDS, FRANCE, MAP, SPOTS } from "../../domain/Layout.ts"
-import { nine, sprite, three } from "../../domain/Sprites.ts"
+import { CLOUDS, FRANCE, MAP, SPOTS } from "../../domain/Layout.ts"
+import { sprite, src, three } from "../../domain/Sprites.ts"
+import { TERRAIN_REGIONS, TERRAIN_TILES, TILE_SIZE } from "../../domain/Terrain.ts"
 import { FACTION_COLOR, FACTION_NAME, warrior } from "../../domain/Text.ts"
 import { RoomMessage, type Fx } from "../RoomModel.ts"
 
@@ -54,23 +55,64 @@ export const standingOf = (counts: FactionCounts): Standing => {
 
 const samePick = (a: FollowerPick, b: FollowerPick) => a.region === b.region && a.faction === b.faction
 
-const Bridges = (h: H) =>
-  h.svg
-    .class("bridges")
-    .attrs({ viewBox: `0 0 ${MAP.width} ${MAP.height}`, preserveAspectRatio: "none", "aria-hidden": "true" })
+const Terrain = (h: H, input: BoardInput) =>
+  h.div
+    .class("terrain-map")
+    .attr("aria-hidden", "true")
     .children(
-      BRIDGES.map(([a, b]) => {
-        const from = SPOTS[a]
-        const to = SPOTS[b]
-        const coords = { x1: String(from.x), y1: String(from.y), x2: String(to.x), y2: String(to.y) }
-        return h.g
-          .key(`${a}-${b}`)
-          .children(
-            h.line.class("bridge-shadow").attrs(coords),
-            h.line.class("bridge-deck").attrs(coords),
-            h.line.class("bridge-planks").attrs(coords)
-          )
-      })
+      // Foam overlaps under the land, as in Pixel Frog's tilemap guide.
+      h.div.class("coast-foam-layer").children(
+        TERRAIN_TILES.filter((tile) => tile.shore).map((tile) =>
+          h.div
+            .key(`${tile.x}-${tile.y}`)
+            .class("sprite coast-foam")
+            .style({
+              ...sprite("terrain/foam", { delay: `-${((tile.x * 17 + tile.y * 31) % 16) * 100}ms` }),
+              left: u((tile.x + 0.5) * TILE_SIZE),
+              top: u((tile.y + 0.5) * TILE_SIZE),
+              width: u(TILE_SIZE * 1.5)
+            })
+        )
+      ),
+      h.div.class("ground-layer").children(
+        TERRAIN_TILES.map((tile) =>
+          h.div
+            .key(`${tile.x}-${tile.y}`)
+            .class("ground-tile")
+            .style({
+              left: u(tile.x * TILE_SIZE),
+              top: u(tile.y * TILE_SIZE),
+              width: u(TILE_SIZE),
+              height: u(TILE_SIZE),
+              backgroundImage: `url("${src(`terrain/ground-${tile.region === "France" ? 4 : SPOTS[tile.region].grass}`)}")`,
+              backgroundPosition: `${(tile.column / 3) * 100}% ${(tile.row / 3) * 100}%`
+            })
+        )
+      ),
+      h.svg
+        .class("territory-overlay")
+        .attrs({ viewBox: `0 0 ${MAP.width} ${MAP.height}`, preserveAspectRatio: "none" })
+        .children(
+          TERRAIN_REGIONS.map(({ region, hit, boundary, inland }) => {
+            const eligible = input.step?._tag === "Region" && input.step.eligible.includes(region)
+            const next = input.board.track.find((slot) => !slot.resolved)?.region === region
+            return h.g
+              .key(region)
+              .class(
+                "territory",
+                eligible && "eligible",
+                next && "contested",
+                input.changed.includes(region) && "changed",
+                input.board.regions[region].control?._tag === "Unstable" && "unstable"
+              )
+              .on("click", RoomMessage.ClickedRegion({ region }))
+              .children(
+                h.path.class("territory-fill").attrs({ d: hit }),
+                h.path.class("territory-inland").attrs({ d: inland }),
+                h.path.class("territory-border").attrs({ d: boundary })
+              )
+          })
+        )
     )
 
 const Clouds = (h: H) =>
@@ -99,7 +141,6 @@ const France = (h: H, board: Board) => {
     .style(box(FRANCE.x, FRANCE.y, FRANCE.w, FRANCE.h))
     .attr("aria-label", `France: ${unrest} of 3 instability discs. At 3, France invades.`)
     .children(
-      h.div.class("island-ground france-ground").style(nine("terrain/island-5", 0.055, "cqw")),
       h.div
         .class("france-label")
         .style(three("ui/ribbon-small-black", 5.2, "cqw"))
@@ -192,13 +233,12 @@ const Island = (h: H, input: BoardInput, region: RegionId) => {
       blasted !== undefined && "just-resolved",
       input.changed.includes(region) && "changed"
     )
-    .style({ ...box(spot.x, spot.y, spot.w, spot.h), "--grass": String(spot.grass) })
+    .style(box(spot.x, spot.y, spot.w, spot.h))
     .attrs(
       regionEligible ? { role: "button", tabindex: "0", "aria-label": `Choose ${region}` } : { "aria-label": region }
     )
     .on("click", RoomMessage.ClickedRegion({ region }))
     .children(
-      h.div.class("island-ground").style(nine(`terrain/island-${spot.grass}`, 0.06, "cqw")),
       spot.decor.map((decor, i) =>
         h.div
           .key(`decor-${i}`)
@@ -340,7 +380,7 @@ export const BoardView = (h: H, input: BoardInput) =>
   h.div.class("map-frame").children(
     h.div.class("map").children(
       h.div.class("water"),
-      Bridges(h),
+      Terrain(h, input),
       France(h, input.board),
       REGIONS.map((region) => Island(h, input, region)),
       FxLayer(h, input.fx),

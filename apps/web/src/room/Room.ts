@@ -251,6 +251,7 @@ export const RoomNoDeps = RoomDef.make({
     ClickedDisc: ($, { region }) => withDraft($, (draft, step) => pickDisc(draft, step, region)),
 
     ClickedStart: ($) => $.run(send({ _tag: "Start", startPlayer: $.model.startPlayer })),
+    ClickedAddAi: ($) => $.run(send({ _tag: "AddAi" })),
     ChangedStartPlayer: ($, { value }) => $.evolve({ startPlayer: value === "random" ? null : Number(value) }),
     ClickedKick: ($, { player }) => $.run(send({ _tag: "Kick", player })),
     ClickedMoveSeat: ($, { player, offset }) => $.run(send({ _tag: "MoveSeat", player, offset })),

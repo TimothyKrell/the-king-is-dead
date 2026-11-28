@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers"
 import { Result } from "effect"
 import {
   applyIntent,
+  aiIntent,
   decodeClientMessage,
   encodeClientMessage,
   encodeServerMessage,
@@ -24,6 +25,7 @@ export interface Env {
 const SOCKET_PATH = /^\/api\/rooms\/([A-Za-z]{4,6})\/socket$/
 const ROOM_TTL_MS = 14 * 24 * 60 * 60 * 1000
 const AVATARS = 25
+const AI_DELAY_MS = 1200
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -63,6 +65,8 @@ export class GameRoom extends DurableObject<Env> {
   private room: RoomRecord = initialRoom()
   private tokens: Record<string, string> = {}
   private code = ""
+  private aiDueAt: number | null = null
+  private expiresAt = Date.now() + ROOM_TTL_MS
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
@@ -73,6 +77,8 @@ export class GameRoom extends DurableObject<Env> {
       this.room = (await ctx.storage.get<RoomRecord>("room")) ?? initialRoom()
       this.tokens = (await ctx.storage.get<Record<string, string>>("tokens")) ?? {}
       this.code = (await ctx.storage.get<string>("code")) ?? ""
+      this.aiDueAt = (await ctx.storage.get<number>("aiDueAt")) ?? null
+      this.expiresAt = (await ctx.storage.get<number>("expiresAt")) ?? Date.now() + ROOM_TTL_MS
     })
   }
 
@@ -109,13 +115,41 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   override async alarm(): Promise<void> {
+    if (this.aiDueAt !== null && this.aiDueAt <= Date.now()) {
+      const game = this.room.context.game
+      const player = game?.players[game.current]
+      if (
+        this.room.phase === "Playing" &&
+        game !== null &&
+        player !== undefined &&
+        this.room.context.seats.some((seat) => seat.id === player.id && seat.ai)
+      ) {
+        const intent = aiIntent(viewFor(game, player.id), () => randomIndex(2 ** 32) / 2 ** 32)
+        const result = applyIntent(game, player.id, intent)
+        if (Result.isFailure(result)) throw new Error(`AI move rejected: ${result.failure}`)
+        await this.step({ type: "advanced", state: result.success.state, events: result.success.events })
+        this.broadcast(result.success.events)
+        return
+      }
+      this.aiDueAt = null
+      await this.ctx.storage.delete("aiDueAt")
+    }
+    // An earlier alarm may still be delivered after a turn or lobby change.
+    if (Date.now() < this.expiresAt) {
+      await this.ctx.storage.setAlarm(this.aiDueAt ?? this.expiresAt)
+      return
+    }
     if (this.ctx.getWebSockets().length > 0) {
-      await this.ctx.storage.setAlarm(Date.now() + ROOM_TTL_MS)
+      this.expiresAt = Date.now() + ROOM_TTL_MS
+      await this.ctx.storage.put("expiresAt", this.expiresAt)
+      await this.ctx.storage.setAlarm(this.expiresAt)
       return
     }
     await this.ctx.storage.deleteAll()
     this.room = initialRoom()
     this.tokens = {}
+    this.code = ""
+    this.aiDueAt = null
   }
 
   private async handle(socket: WebSocket, message: ClientMessage): Promise<void> {
@@ -175,6 +209,18 @@ export class GameRoom extends DurableObject<Env> {
       }
       case "Kick":
         return this.roomCommand(socket, player, (by) => ({ type: "kick", by, id: message.player }))
+      case "AddAi": {
+        const names = ["Rowan", "Morgan", "Bryn", "Alden"]
+        const name =
+          names.find((candidate) => !this.room.context.seats.some((seat) => seat.name === candidate)) ?? "Noble AI"
+        return this.roomCommand(socket, player, (by) => ({
+          type: "addAi",
+          by,
+          id: `ai-${crypto.randomUUID()}`,
+          name,
+          avatar: randomIndex(AVATARS)
+        }))
+      }
       case "MoveSeat":
         return this.roomCommand(socket, player, (by) => ({
           type: "moveSeat",
@@ -205,9 +251,20 @@ export class GameRoom extends DurableObject<Env> {
   private async step(event: RoomEvent): Promise<boolean> {
     const next = stepRoom(this.room, event)
     if (next === null) return false
+    const current = next.context.game?.players[next.context.game.current]?.id
+    const aiDueAt =
+      next.phase === "Playing" && next.context.seats.some((seat) => seat.id === current && seat.ai)
+        ? Date.now() + AI_DELAY_MS
+        : null
+    const expiresAt = Date.now() + ROOM_TTL_MS
+    // Persist the turn and its alarm together: hibernation/retries cannot lose an AI turn.
+    await this.ctx.storage.transaction(async (storage) => {
+      await storage.put({ room: next, aiDueAt, expiresAt })
+      await storage.setAlarm(aiDueAt ?? expiresAt)
+    })
     this.room = next
-    await this.ctx.storage.put("room", next)
-    await this.ctx.storage.setAlarm(Date.now() + ROOM_TTL_MS)
+    this.aiDueAt = aiDueAt
+    this.expiresAt = expiresAt
     return true
   }
 
@@ -227,7 +284,12 @@ export class GameRoom extends DurableObject<Env> {
 
   private broadcast(events: ReadonlyArray<GameEvent>, leaving?: WebSocket): void {
     const sockets = this.ctx.getWebSockets().filter((socket) => socket !== leaving)
-    const online = [...new Set(sockets.flatMap((socket) => playerOf(socket) ?? []))]
+    const online = [
+      ...new Set([
+        ...sockets.flatMap((socket) => playerOf(socket) ?? []),
+        ...this.room.context.seats.filter((seat) => seat.ai).map((seat) => seat.id)
+      ])
+    ]
     for (const socket of sockets) {
       this.send(socket, { _tag: "Snapshot", room: this.viewFor(playerOf(socket), online), events })
     }

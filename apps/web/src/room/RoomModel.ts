@@ -78,6 +78,7 @@ export const RoomMessage = UiSchema.TaggedEnum({
   ClickedDisc: { region: RegionId },
 
   ClickedStart: {},
+  ClickedAddAi: {},
   ChangedStartPlayer: { value: Schema.String },
   ClickedKick: { player: Schema.String },
   ClickedMoveSeat: { player: Schema.String, offset: Schema.Number },

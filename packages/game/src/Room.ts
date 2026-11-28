@@ -23,7 +23,11 @@ const rename = (context: RoomContext, event: Join): RoomContext => ({
 
 const withoutSeat = (context: RoomContext, id: string): RoomContext => {
   const seats = context.seats.filter((seat) => seat.id !== id)
-  return { ...context, seats, hostId: context.hostId === id ? (seats[0]?.id ?? null) : context.hostId }
+  return {
+    ...context,
+    seats,
+    hostId: context.hostId === id ? (seats.find((seat) => !seat.ai)?.id ?? null) : context.hostId
+  }
 }
 
 /**
@@ -37,6 +41,7 @@ export const roomMachine = createMachine({
     context: types<RoomContext>(),
     events: {
       join: types<Join>(),
+      addAi: types<Join & { readonly by: string }>(),
       leave: types<{ readonly id: string }>(),
       kick: types<{ readonly by: string; readonly id: string }>(),
       moveSeat: types<{ readonly by: string; readonly id: string; readonly offset: number }>(),
@@ -51,11 +56,34 @@ export const roomMachine = createMachine({
     lobby: {
       on: {
         join: ({ context, event }) => {
+          if (context.seats.some((seat) => seat.id === event.id && seat.ai)) return undefined
           if (context.seats.some((seat) => seat.id === event.id)) return { context: rename(context, event) }
           if (context.seats.length >= MAX_PLAYERS) return undefined
           const seat = { id: event.id, name: event.name, avatar: event.avatar }
           return {
             context: { ...context, seats: [...context.seats, seat], hostId: context.hostId ?? event.id }
+          }
+        },
+        addAi: ({ context, event }) => {
+          if (
+            event.by !== context.hostId ||
+            context.seats.length >= MAX_PLAYERS ||
+            context.seats.some((seat) => seat.id === event.id)
+          )
+            return undefined
+          return {
+            context: {
+              ...context,
+              seats: [
+                ...context.seats,
+                {
+                  id: event.id,
+                  name: event.name,
+                  avatar: event.avatar,
+                  ai: true
+                }
+              ]
+            }
           }
         },
         leave: ({ context, event }) =>

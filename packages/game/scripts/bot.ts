@@ -3,8 +3,14 @@
 //   pnpm --filter @kid/game bot <ROOM> [name] [ws://localhost:5317] [delay-ms] [pass-chance]
 //
 // It plays through the same engine the server uses, so every move it sends is legal.
-import { decodeServerMessage, encodeClientMessage, seededRandom, stateFromView, type RoomView } from "../src/index.ts"
-import { randomIntent } from "../test/helpers.ts"
+import {
+  decodeServerMessage,
+  encodeClientMessage,
+  seededRandom,
+  stateFromView,
+  randomIntent,
+  type RoomView
+} from "../src/index.ts"
 import { Result } from "effect"
 
 const [code = "", name = "Bot", base = "ws://localhost:5173", delay = "900", passChance = "0.35"] =
